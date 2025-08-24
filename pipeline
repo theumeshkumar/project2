@@ -1,0 +1,38 @@
+pipeline {
+    agent any
+    stages {
+        stage('Pull code from Github') {
+            steps {
+                echo " Cleaning up and fetching code for project2..."
+                sh "rm -rf project2 && git clone https://github.com/theumeshkumar/project2"
+                sh "sh project2/cleanup.sh"
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                echo "Building Docker image for myphpapp ..."
+                sh "cd project2; docker build -t myphpapp ."
+            }
+        }
+
+        stage('Deploy Container') {
+            steps {
+                echo "Stopping old container (if exists)..."
+                sh "docker rm -f myphpapp || true"
+                echo "Running new container..."
+                sh "docker run -d -p 8081:80 --name myphpapp myphpapp"
+            }
+        }
+    }
+
+    post {
+        failure {
+            echo "Build failed. Cleaning up container..."
+            sh "docker rm -f myphpapp || true"
+        }
+        success {
+            echo "Application deployed successfully at http://localhost:8081"
+        }
+    }
+}
